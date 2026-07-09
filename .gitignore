@@ -1,0 +1,15 @@
+# Compiled binary
+/yubica
+
+# Generated key material and certificates — never commit these
+# (private keys, CSRs, and issued/exported certs are per-machine artifacts)
+*.pem
+*.crt
+*.csr
+*.key
+
+# Local CA cache, if ever placed in-tree
+rootCA.pem
+
+# macOS
+.DS_Store
