@@ -36,7 +36,7 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer card.Close()
+	defer func() { _ = card.Close() }()
 
 	pin, err := card.PromptPIN()
 	if err != nil {

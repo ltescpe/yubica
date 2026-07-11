@@ -28,7 +28,7 @@ func cmdInfo(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer card.Close()
+	defer func() { _ = card.Close() }()
 
 	fmt.Printf("YubiKey firmware: %s\n", card.Version())
 	if serial, err := card.Serial(); err == nil {

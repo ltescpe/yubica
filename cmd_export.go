@@ -100,7 +100,7 @@ func loadRootCA(fromCard bool, slotStr string) (cert *x509.Certificate, source s
 	if err != nil {
 		return nil, "", err
 	}
-	defer card.Close()
+	defer func() { _ = card.Close() }()
 
 	cert, err = card.Certificate(slot)
 	if err != nil {

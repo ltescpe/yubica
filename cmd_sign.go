@@ -50,7 +50,7 @@ func cmdSign(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer card.Close()
+	defer func() { _ = card.Close() }()
 
 	caCert, err := loadCACert(*caCertPath, card, slot)
 	if err != nil {
