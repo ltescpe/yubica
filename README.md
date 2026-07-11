@@ -144,6 +144,36 @@ gh attestation verify yubica-linux-amd64 --repo ltescpe/yubica
 This checks that the binary was built by this repo's workflow. `gh attestation verify` can
 also run fully offline with a downloaded `--bundle`.
 
+### Installing a release binary
+
+Download the binary for your platform (and `SHA256SUMS`) from the
+[releases page](https://github.com/ltescpe/yubica/releases), then verify its provenance:
+
+```sh
+gh attestation verify yubica-darwin-arm64 --repo ltescpe/yubica
+```
+
+**macOS** — the binaries are ad-hoc signed but **not Apple-notarized** (no paid Developer
+ID), so Gatekeeper quarantines internet downloads and refuses to run them with *"Apple could
+not verify … is free of malware"*. Clear the quarantine attribute, then run:
+
+```sh
+xattr -d com.apple.quarantine yubica-darwin-arm64   # or: xattr -c yubica-darwin-arm64
+chmod +x yubica-darwin-arm64
+./yubica-darwin-arm64 version
+```
+
+Alternatively, right-click the binary in Finder → **Open**, or approve it under System
+Settings → Privacy & Security → **Allow Anyway**. The signed attestation verified above —
+not Apple's notarization — is the integrity guarantee here.
+
+**Linux**:
+
+```sh
+chmod +x yubica-linux-amd64
+./yubica-linux-amd64 version   # needs pcsc-lite at runtime (see Requirements)
+```
+
 ## License
 
 Released under the [MIT License](LICENSE).
