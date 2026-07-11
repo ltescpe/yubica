@@ -128,26 +128,21 @@ internal/trust     macOS keychain / Linux ca-certificates + NSS trust installati
 ## Releases & supply chain
 
 Tagging `v*` runs the `release` workflow (test → build → publish). Every release binary
-(`yubica-linux-amd64`, `yubica-darwin-arm64`) is built once in CI and **signed offline**
-with [cosign](https://github.com/sigstore/cosign) using a key-based signature (no
-transparency log), and ships with SLSA v1 build provenance. Each release attaches the
-binaries, their `.sigstore.json` signature bundles, `.att.sigstore.json` provenance
-bundles, a `SHA256SUMS` file, and the public key `cosign.pub`.
+(`yubica-linux-amd64`, `yubica-darwin-arm64`) is built once in CI and carries **signed SLSA
+build provenance** via [GitHub artifact attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds).
+The provenance is signed through the Sigstore public-good instance, bound to this
+repository's workflow identity (OIDC — no keys or secrets), and recorded in the public
+transparency log; you can browse it under the repo's **Attestations** tab. Each release
+attaches the binaries and a `SHA256SUMS` file.
 
-Verify a download fully offline against `cosign.pub`:
+Verify a downloaded binary against the repo's attestation:
 
 ```sh
-cosign verify-blob --key cosign.pub \
-  --bundle yubica-linux-amd64.sigstore.json \
-  --insecure-ignore-tlog=true yubica-linux-amd64
-
-cosign verify-blob-attestation --key cosign.pub --type slsaprovenance1 \
-  --bundle yubica-linux-amd64.att.sigstore.json \
-  --insecure-ignore-tlog=true yubica-linux-amd64
+gh attestation verify yubica-linux-amd64 --repo ltescpe/yubica
 ```
 
-`--insecure-ignore-tlog=true` is correct here: signing is offline, so there is no
-transparency-log entry to check.
+This checks that the binary was built by this repo's workflow. `gh attestation verify` can
+also run fully offline with a downloaded `--bundle`.
 
 ## License
 
