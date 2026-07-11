@@ -1,5 +1,5 @@
-# Per-commit pipeline for the integration branch: test gate → build+sign.
-# Builds and signs once per commit; deploys nothing.
+# Per-commit pipeline for the integration branch: test gate → build+attest.
+# Builds and attests once per commit; deploys nothing.
 name: Pipeline
 
 on:
@@ -15,5 +15,8 @@ jobs:
     secrets: inherit
   build:
     needs: [test]
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/build.yml
-    secrets: inherit

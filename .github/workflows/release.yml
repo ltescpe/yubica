@@ -1,6 +1,6 @@
-# Release on version tags: test gate → build+sign+attest → publish.
+# Release on version tags: test gate → build+attest → publish.
 # The same reusable test gate and build step as the per-commit pipeline, so the
-# published bytes are built and signed exactly once — never recompiled here.
+# published bytes are built and attested exactly once — never recompiled here.
 name: Release
 
 on:
@@ -16,8 +16,11 @@ jobs:
     secrets: inherit
   build:
     needs: [test]
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/build.yml
-    secrets: inherit
   release:
     name: Publish GitHub Release
     needs: [build]
@@ -39,10 +42,8 @@ jobs:
         run: |
           mkdir -p dist-final
           cp dist/yubica-* dist-final/
-          cp cosign.pub dist-final/
           cd dist-final
-          # Checksum the binaries only (exclude the .sigstore.json bundles).
-          sha256sum $(ls yubica-* | grep -v '\.json$') > SHA256SUMS
+          sha256sum yubica-* > SHA256SUMS
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
