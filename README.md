@@ -1,5 +1,12 @@
 # yubica — a YubiKey-backed development CA
 
+[![CI](https://github.com/ltescpe/yubica/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/ltescpe/yubica/actions/workflows/pipeline.yml)
+[![codecov](https://codecov.io/gh/ltescpe/yubica/branch/main/graph/badge.svg)](https://codecov.io/gh/ltescpe/yubica)
+[![Release](https://img.shields.io/github/v/release/ltescpe/yubica)](https://github.com/ltescpe/yubica/releases)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/ltescpe/yubica)](go.mod)
+[![License: MIT](https://img.shields.io/github/license/ltescpe/yubica)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey)](#requirements)
+
 Like [mkcert](https://github.com/FiloSottile/mkcert), but the **root CA private key
 is generated on and never leaves a YubiKey** (PIV applet). The key material is
 non-exportable hardware — all CA signing happens on-card, guarded by your PIV PIN
@@ -14,7 +21,8 @@ non-exportable hardware — all CA signing happens on-card, guarded by your PIV 
 | `yubica sign`    | Sign a CSR with the on-card CA key, producing a leaf certificate. |
 | `yubica info`    | Show the key configuration (algorithm, PIN/touch policy, origin) and stored certificate of a slot. Read-only, no PIN needed. |
 | `yubica export`  | Print the root CA certificate (PEM) to stdout, or `--out <file>`. Passing a directory (e.g. `--out .`) saves it as `<CN>.crt`. Reads the cached `rootCA.pem`, or `--from-card` to read it off the YubiKey. |
-| `yubica install` | Trust the root CA in the macOS System keychain (and Firefox/Chrome NSS if `certutil` is present). `--uninstall` to remove. |
+| `yubica install` | Trust the root CA in the system store — macOS System keychain, or Linux `ca-certificates`/`update-ca-trust` — plus Firefox/Chrome NSS if `certutil` is present. `--uninstall` to remove. |
+| `yubica version` | Print the build version. |
 
 The CA key lives in PIV **slot `82`** (RETIRED1) by default — configurable with
 `--slot` (accepts `82`–`95` and `9a`/`9c`/`9d`/`9e`, in hex, as `ykman` prints them).
@@ -23,10 +31,16 @@ The exported root certificate is cached at `~/.yubica/rootCA.pem` so `sign` and
 
 ## Requirements
 
-- macOS with a YubiKey 5 (PIV) already configured (PIN/PUK/management key set — use
-  `ykman piv` for that; yubica assumes the card is provisioned).
+- **macOS or Linux** with a YubiKey 5 (PIV) already configured (PIN/PUK/management key
+  set — use `ykman piv` for that; yubica assumes the card is provisioned).
 - Go 1.22+. **`CGO_ENABLED=1` is mandatory** — `piv-go` links the native PC/SC
-  framework; a pure-Go build will not link.
+  stack; a pure-Go build will not link.
+- On **Linux**, install the PC/SC headers to build (`libpcsclite-dev` on Debian/Ubuntu,
+  `pcsc-lite-devel` on Fedora/RHEL) and have `pcscd` running to talk to the card. The
+  released Linux binary is dynamically linked against `libpcsclite`, so `pcsc-lite` must
+  be installed at runtime too. On macOS the PC/SC framework is built in.
+- `yubica install`'s automatic system-trust works on both platforms; browser (NSS) trust
+  additionally needs `certutil` (`nss` / `libnss3-tools`).
 
 ## Build
 
@@ -108,5 +122,33 @@ cmd_export.go      yubica export
 cmd_install.go     yubica install
 internal/yk        YubiKey PIV wrapper (open, PIN, mgmt key, on-card signer)
 internal/ca        x509 templates, CSR creation, PEM I/O
-internal/trust     macOS keychain + NSS trust installation
+internal/trust     macOS keychain / Linux ca-certificates + NSS trust installation
 ```
+
+## Releases & supply chain
+
+Tagging `v*` runs the `release` workflow (test → build → publish). Every release binary
+(`yubica-linux-amd64`, `yubica-darwin-arm64`) is built once in CI and **signed offline**
+with [cosign](https://github.com/sigstore/cosign) using a key-based signature (no
+transparency log), and ships with SLSA v1 build provenance. Each release attaches the
+binaries, their `.sigstore.json` signature bundles, `.att.sigstore.json` provenance
+bundles, a `SHA256SUMS` file, and the public key `cosign.pub`.
+
+Verify a download fully offline against `cosign.pub`:
+
+```sh
+cosign verify-blob --key cosign.pub \
+  --bundle yubica-linux-amd64.sigstore.json \
+  --insecure-ignore-tlog=true yubica-linux-amd64
+
+cosign verify-blob-attestation --key cosign.pub --type slsaprovenance1 \
+  --bundle yubica-linux-amd64.att.sigstore.json \
+  --insecure-ignore-tlog=true yubica-linux-amd64
+```
+
+`--insecure-ignore-tlog=true` is correct here: signing is offline, so there is no
+transparency-log entry to check.
+
+## License
+
+Released under the [MIT License](LICENSE).

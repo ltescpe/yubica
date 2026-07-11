@@ -10,6 +10,10 @@ import (
 	"os"
 )
 
+// version is the build stamp, injected at build time via
+// -ldflags "-X main.version=<value>" (see the Makefile and build workflow).
+var version = "dev"
+
 func main() {
 	if len(os.Args) < 2 {
 		usage()
@@ -30,6 +34,9 @@ func main() {
 		err = cmdExport(os.Args[2:])
 	case "install":
 		err = cmdInstall(os.Args[2:])
+	case "version", "--version", "-v":
+		fmt.Println(version)
+		return
 	case "-h", "--help", "help":
 		usage()
 		return
@@ -58,6 +65,7 @@ Usage:
   yubica info    [flags]   Show the key + certificate configuration of a slot
   yubica export  [flags]   Print the root CA certificate (PEM) to stdout or a file
   yubica install [flags]   Trust (or remove) the root CA in system/browser stores
+  yubica version           Print the build version
 
 Run "yubica <command> -h" for command-specific flags.
 `)

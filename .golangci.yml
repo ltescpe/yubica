@@ -1,0 +1,7 @@
+# golangci-lint v2 config. Kept minimal — the "standard" set (errcheck, govet,
+# ineffassign, staticcheck, unused) matches what CI pins (see .github/workflows/ci.yml).
+# Building the packages for analysis requires CGO + libpcsclite-dev (piv-go).
+version: "2"
+
+linters:
+  default: standard
